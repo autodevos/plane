@@ -62,6 +62,39 @@ google_config_variables = [
     },
 ]
 
+oidc_config_variables = [
+    {
+        "key": "IS_OIDC_ENABLED",
+        "value": os.environ.get("IS_OIDC_ENABLED", "0"),
+        "category": "OIDC",
+        "is_encrypted": False,
+    },
+    {
+        "key": "OIDC_ISSUER",
+        "value": os.environ.get("OIDC_ISSUER"),
+        "category": "OIDC",
+        "is_encrypted": False,
+    },
+    {
+        "key": "OIDC_CLIENT_ID",
+        "value": os.environ.get("OIDC_CLIENT_ID"),
+        "category": "OIDC",
+        "is_encrypted": False,
+    },
+    {
+        "key": "OIDC_CLIENT_SECRET",
+        "value": os.environ.get("OIDC_CLIENT_SECRET"),
+        "category": "OIDC",
+        "is_encrypted": True,
+    },
+    {
+        "key": "OIDC_SCOPES",
+        "value": os.environ.get("OIDC_SCOPES", "openid email profile"),
+        "category": "OIDC",
+        "is_encrypted": False,
+    },
+]
+
 github_config_variables = [
     {
         "key": "IS_GITHUB_ENABLED",
@@ -254,6 +287,7 @@ core_config_variables = [
     *authentication_config_variables,
     *workspace_management_config_variables,
     *google_config_variables,
+    *oidc_config_variables,
     *github_config_variables,
     *gitlab_config_variables,
     *gitea_config_variables,
