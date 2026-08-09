@@ -109,8 +109,9 @@ build/
 build/
 .react-router/
 temp/
-scripts/
+/scripts/*
 !packages/i18n/scripts/
+!/scripts/build-oidc-image.sh
 
 # i18n auto-generated types (regenerated on every build)
 packages/i18n/src/types/keys.generated.ts
