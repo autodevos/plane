@@ -14,11 +14,14 @@ unknown `kid`; algorithm-confusion resistance; and discovery-document
 validation (missing endpoint, issuer mismatch).
 """
 
+import hashlib
+import hmac
 import json
 import time
 
 import jwt
 import pytest
+from cryptography.hazmat.primitives import serialization
 from cryptography.hazmat.primitives.asymmetric import rsa
 from jwt.algorithms import RSAAlgorithm
 
@@ -149,6 +152,50 @@ class TestValidateIdToken:
         with pytest.raises(OIDCValidationError):
             validate_id_token(forged_token, jwks, issuer=ISSUER, audience=AUDIENCE, nonce="nonce-1")
 
+    def test_algorithm_confusion_hs256_with_public_key_as_secret_rejected(self, rsa_keypair, jwks):
+        """Classic RS256->HS256 confusion: an attacker who knows the IdP's
+        PUBLIC key (it's public — anyone can fetch the JWKS) signs a forged
+        token with HS256, using the public key's PEM bytes as the HMAC
+        secret. If `validate_id_token` ever trusted the token header's own
+        `alg` (instead of the algorithm declared by the matched JWK), this
+        would verify: a naive `jwt.decode(token, key=rsa_public_key,
+        algorithms=["HS256"])`-style check would happily HMAC-verify against
+        the "secret" it was handed. Pinning the algorithm to the JWK's own
+        (RS256, an asymmetric algorithm) forecloses this — HS256 is never in
+        the allowed algorithms list, so PyJWT rejects it outright.
+
+        The forged token is assembled by hand (rather than via `jwt.encode`)
+        because PyJWT's *encoder* itself refuses to sign with a PEM-shaped
+        HMAC key (`InvalidKeyError`) — that client-side guard exists to catch
+        exactly this misuse, so it has to be bypassed to reproduce what an
+        attacker's raw token bytes on the wire would actually look like, and
+        confirm the *decoder* side independently rejects it too.
+        """
+        _, public_key = rsa_keypair
+        public_pem = public_key.public_bytes(
+            encoding=serialization.Encoding.PEM,
+            format=serialization.PublicFormat.SubjectPublicKeyInfo,
+        )
+        now = int(time.time())
+        forged_claims = {
+            "iss": ISSUER,
+            "aud": AUDIENCE,
+            "sub": "user-1",
+            "email": "attacker@example.com",
+            "email_verified": True,
+            "nonce": "nonce-1",
+            "iat": now,
+            "exp": now + 300,
+        }
+        header = jwt.utils.base64url_encode(json.dumps({"alg": "HS256", "typ": "JWT", "kid": KID}).encode()).decode()
+        payload = jwt.utils.base64url_encode(json.dumps(forged_claims).encode()).decode()
+        signing_input = f"{header}.{payload}".encode()
+        signature = hmac.new(public_pem, signing_input, hashlib.sha256).digest()
+        forged_token = f"{header}.{payload}.{jwt.utils.base64url_encode(signature).decode()}"
+
+        with pytest.raises(OIDCValidationError):
+            validate_id_token(forged_token, jwks, issuer=ISSUER, audience=AUDIENCE, nonce="nonce-1")
+
     def test_malformed_token_rejected(self, jwks):
         with pytest.raises(OIDCValidationError):
             validate_id_token("not-a-jwt", jwks, issuer=ISSUER, audience=AUDIENCE)
@@ -201,3 +248,29 @@ class TestParseDiscoveryDocument:
     def test_non_dict_document_rejected(self):
         with pytest.raises(OIDCValidationError):
             parse_discovery_document(["not", "a", "dict"], ISSUER)
+
+    @pytest.mark.parametrize("downgraded_key", ["jwks_uri", "token_endpoint"])
+    def test_http_endpoint_rejected_when_issuer_is_https(self, downgraded_key):
+        """A tampered/misconfigured discovery response that downgrades
+        `jwks_uri` or `token_endpoint` to plaintext http — while the
+        configured issuer is https — must be rejected. Otherwise TLS on the
+        token exchange or JWKS fetch could be silently defeated even though
+        the issuer itself, and the `iss` claim check, look secure."""
+        document = self._document()
+        document[downgraded_key] = document[downgraded_key].replace("https://", "http://")
+        with pytest.raises(OIDCValidationError):
+            parse_discovery_document(document, ISSUER)
+
+    def test_http_endpoints_allowed_when_issuer_is_http(self):
+        """An http issuer (local/dev IdP only) doesn't require https
+        endpoints — only an https issuer does."""
+        http_issuer = "http://idp.local"
+        document = {
+            "issuer": http_issuer,
+            "authorization_endpoint": f"{http_issuer}/oauth2/authorize",
+            "token_endpoint": f"{http_issuer}/oauth2/token",
+            "userinfo_endpoint": f"{http_issuer}/oauth2/userinfo",
+            "jwks_uri": f"{http_issuer}/.well-known/jwks.json",
+        }
+        parsed = parse_discovery_document(document, http_issuer)
+        assert parsed["jwks_uri"] == f"{http_issuer}/.well-known/jwks.json"

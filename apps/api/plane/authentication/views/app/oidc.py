@@ -91,6 +91,23 @@ class OIDCCallbackEndpoint(View):
                 base_url=base_host(request=request, is_app=True), next_path=next_path, params=params
             )
             return HttpResponseRedirect(url)
+        if not nonce:
+            # The initiate endpoint always sets a nonce, so its absence here
+            # (e.g. a replayed/duplicate callback after the first one already
+            # popped it) is an error condition, not a "nothing to check"
+            # condition. Reject outright rather than calling
+            # `validate_id_token` with `nonce=None`, which skips the nonce
+            # comparison entirely — that would be fail-open exactly where
+            # every other check in this flow fails closed.
+            exc = AuthenticationException(
+                error_code=AUTHENTICATION_ERROR_CODES["OIDC_OAUTH_PROVIDER_ERROR"],
+                error_message="OIDC_OAUTH_PROVIDER_ERROR",
+            )
+            params = exc.get_error_dict()
+            url = get_safe_redirect_url(
+                base_url=base_host(request=request, is_app=True), next_path=next_path, params=params
+            )
+            return HttpResponseRedirect(url)
         try:
             provider = OIDCOAuthProvider(request=request, code=code, callback=post_user_auth_workflow, nonce=nonce)
             user = provider.authenticate()

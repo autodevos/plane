@@ -19,6 +19,9 @@ and no account may be created or logged in (mirrors the verified-email guard
 in ``provider/oauth/google.py`` that fixed GHSA-7j95-vh8g-f365).
 """
 
+# Python imports
+from urllib.parse import urlparse
+
 # Third party imports
 import jwt
 from jwt import PyJWK
@@ -56,6 +59,17 @@ def parse_discovery_document(document, issuer):
     document_issuer = document.get("issuer")
     if document_issuer and document_issuer != issuer:
         raise OIDCValidationError("Discovery document issuer does not match configured OIDC_ISSUER")
+
+    # If the configured issuer is https, every endpoint the document hands us
+    # MUST also be https. Without this, a tampered or misconfigured discovery
+    # response could downgrade the token exchange and/or JWKS fetch to
+    # plaintext HTTP — defeating TLS even though the issuer itself, and the
+    # `iss` check above, look secure. (An http issuer is only ever used for
+    # local/dev IdPs, so http endpoints are tolerated in that case.)
+    if urlparse(issuer).scheme == "https":
+        for key in REQUIRED_DISCOVERY_KEYS:
+            if urlparse(document[key]).scheme != "https":
+                raise OIDCValidationError(f"Discovery document endpoint '{key}' is not https (issuer is https)")
 
     return {key: document[key] for key in REQUIRED_DISCOVERY_KEYS}
 

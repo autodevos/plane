@@ -226,6 +226,27 @@ class TestOIDCCallback:
         assert response.status_code == 302
         assert "OIDC_OAUTH_PROVIDER_ERROR" in response.url
 
+    def test_missing_session_nonce_rejected_no_account_created(self, client, setup_instance):
+        """If the session's `oidc_nonce` is absent at callback (e.g. a
+        replayed/duplicate callback hitting the endpoint a second time after
+        the first request already popped it), the callback must reject
+        outright rather than falling back to skipping the nonce check inside
+        `validate_id_token`. No network call should even be needed to reject
+        this — assert no id_token/JWKS mocking is required for the rejection
+        to happen, by simply not patching `requests` at all here."""
+        state, nonce = self._initiate(client)
+        assert nonce  # sanity: initiate did set one
+        session = client.session
+        del session["oidc_nonce"]
+        session.save()
+
+        url = reverse("oidc-callback") + f"?code=auth-code-1&state={state}"
+        response = client.get(url)
+
+        assert response.status_code == 302
+        assert "OIDC_OAUTH_PROVIDER_ERROR" in response.url
+        assert not User.objects.filter(email="new.user@example.com").exists()
+
     def test_happy_path_creates_and_logs_in_user(self, client, setup_instance):
         state, nonce = self._initiate(client)
         private_key, public_key = _rsa_keypair()
