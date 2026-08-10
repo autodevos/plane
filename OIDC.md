@@ -14,13 +14,13 @@ logic was touched. See `NOTICE` for the AGPL §13 source-offer statement.
 
 ## Provenance
 
-|                         |                                                                               |
-| ----------------------- | ----------------------------------------------------------------------------- |
-| Upstream project        | `makeplane/plane`                                                             |
-| **Pinned upstream tag** | **`v1.4.1`**                                                                  |
-| Fork                    | `autodevos/plane`                                                             |
-| Branch                  | `feat/oidc-fusionauth`                                                        |
-| License                 | AGPL-3.0-only (unmodified `LICENSE.txt`; our additions are AGPL-3.0-only too) |
+|                         |                                                                                                          |
+| ----------------------- | -------------------------------------------------------------------------------------------------------- |
+| Upstream project        | `makeplane/plane`                                                                                        |
+| **Pinned upstream tag** | **`v1.4.1`**                                                                                             |
+| Fork                    | `autodevos/plane`                                                                                        |
+| Branch                  | `preview` (the OIDC patch was merged here; `preview` is the maintained patched branch we build + rebase) |
+| License                 | AGPL-3.0-only (unmodified `LICENSE.txt`; our additions are AGPL-3.0-only too)                            |
 
 ## What was added
 
@@ -91,8 +91,8 @@ git fetch upstream --tags
 git fetch upstream tag v1.5.0        # replace with the target tag
 git log v1.4.1..v1.5.0 --oneline -- apps/api/plane/authentication/ | less
 
-# 3. Rebase our OIDC branch onto the new tag
-git checkout feat/oidc-fusionauth
+# 3. Rebase our patched branch (preview — it carries the merged OIDC commit) onto the new tag
+git checkout preview
 git rebase v1.5.0
 #   Expect conflicts only in files we touched (see NOTICE's file list above),
 #   concentrated in apps/api/plane/authentication/{urls.py,adapter/error.py,
@@ -111,10 +111,10 @@ cd apps/api && python manage.py test plane.tests.contract.app.test_oidc_authenti
 #    (see scripts/build-oidc-image.sh) and re-verify the OIDC login flow
 #    against one test org before deploying.
 
-# 7. Force-push the rebased branch (it's a long-lived feature branch we own;
+# 7. Force-push the rebased branch (preview is the long-lived patched branch we own;
 #    force-with-lease, not force) and re-tag the image with the new upstream
 #    version, e.g. localhost:32000/maestro/plane-aio:oidc-v1.5.0
-git push --force-with-lease origin feat/oidc-fusionauth
+git push --force-with-lease origin preview
 ```
 
 Because the patch is small and self-contained (one provider file, one utils
