@@ -5,6 +5,7 @@
  */
 
 // plane imports
+import { Fingerprint } from "lucide-react";
 import { useSearchParams } from "next/navigation";
 import { useTheme } from "next-themes";
 import { API_BASE_URL } from "@plane/constants";
@@ -33,9 +34,19 @@ export const useCoreOAuthConfig = (oauthActionText: string): TOAuthConfigs => {
       (config?.is_google_enabled ||
         config?.is_github_enabled ||
         config?.is_gitlab_enabled ||
-        config?.is_gitea_enabled)) ||
+        config?.is_gitea_enabled ||
+        config?.is_oidc_enabled)) ||
     false;
   const oAuthOptions: TOAuthOption[] = [
+    {
+      id: "oidc",
+      text: `${oauthActionText} with AutoDevOS`,
+      icon: <Fingerprint className="h-[18px] w-[18px]" />,
+      onClick: () => {
+        window.location.assign(`${API_BASE_URL}/auth/oidc/${next_path ? `?next_path=${next_path}` : ``}`);
+      },
+      enabled: config?.is_oidc_enabled,
+    },
     {
       id: "google",
       text: `${oauthActionText} with Google`,

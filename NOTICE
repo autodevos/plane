@@ -1,0 +1,71 @@
+Plane — AutoDevOS OIDC fork
+===========================
+
+This repository is a modified version of Plane (https://github.com/makeplane/plane),
+licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-only). The
+original work is copyright its respective contributors; see LICENSE.txt for the
+full license text, which is unmodified and governs this entire repository,
+including our modifications.
+
+Modification summary
+---------------------
+AutoDevOS (org: autodevos) forked Plane at upstream tag **v1.4.1** and added a
+generic OpenID Connect (OIDC) authentication connector so self-hosted Plane can
+perform SSO against a third-party IdP (FusionAuth, in our deployment). This is a
+feature addition to the Community (AGPL) edition — OIDC/SAML SSO is not present
+in, and is not gated by, the AGPL codebase or its license checks. No license
+enforcement code was modified, removed, or bypassed. See OIDC.md for full
+technical detail.
+
+Files added or changed for this modification (non-exhaustive; see git history on
+branch `feat/oidc-fusionauth` for the authoritative diff):
+
+  - apps/api/plane/authentication/provider/oauth/oidc.py
+  - apps/api/plane/authentication/utils/oidc.py
+  - apps/api/plane/authentication/views/app/oidc.py
+  - apps/api/plane/authentication/urls.py
+  - apps/api/plane/authentication/adapter/error.py, adapter/oauth.py
+  - apps/api/plane/license/api/views/instance.py
+  - apps/api/plane/utils/instance_config_variables/core.py
+  - apps/api/plane/tests/unit/authentication/test_oidc.py
+  - apps/api/plane/tests/contract/app/test_oidc_authentication.py
+  - apps/web/core/hooks/oauth/core.tsx, apps/web/helpers/authentication.helper.tsx
+  - apps/space/hooks/oauth/core.tsx, apps/space/helpers/authentication.helper.tsx
+  - apps/admin/app/routes.ts, apps/admin/hooks/oauth/*, apps/admin/**/authentication/oidc/*
+  - apps/admin/components/authentication/oidc-config.tsx
+  - packages/types/src/instance/auth.ts, packages/types/src/instance/base.ts
+  - OIDC.md, NOTICE, scripts/build-oidc-image.sh,
+    deployments/aio/community/Dockerfile.oidc,
+    .github/workflows/build-oidc-image.yml
+
+AGPL-3.0 §13 — source offer
+-----------------------------
+Section 13 of the AGPL-3.0 requires that, if you run a modified version of this
+Program to interact with users remotely through a computer network, you must
+give those users an opportunity to receive the Corresponding Source of your
+modified version.
+
+AutoDevOS satisfies this obligation as follows: this fork
+(the `autodevos/plane` repository, branch `feat/oidc-fusionauth`, and its
+history) IS the modified source and is made available to any user interacting
+with our hosted instance. Anyone with network access to our Plane deployment
+may request the exact commit SHA and Dockerfile used to build the running
+image; we will provide it (or point to this public fork) at no charge, per
+AGPL-3.0 §13.
+
+License
+-------
+Our modifications are licensed under the same terms as the rest of this
+repository: GNU AGPL-3.0-only. We assert no additional restriction on top of
+the AGPL-3.0 for any file we added or modified. LICENSE.txt is unmodified and
+authoritative. New source files carry the upstream project's standard SPDX
+header (`SPDX-License-Identifier: AGPL-3.0-only`), consistent with existing
+files in this codebase (see e.g. apps/api/plane/utils/instance_config_variables/core.py).
+
+Upstream project
+-----------------
+Plane is developed by Plane (makeplane/plane). This fork is not affiliated
+with, endorsed by, or supported by the Plane project or company. "Plane" and
+associated marks belong to their respective owners; use of the name here is
+solely to describe the software's provenance as required for accurate
+attribution.

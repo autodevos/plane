@@ -35,6 +35,11 @@ export const useCoreOAuthConfig = (oauthActionText: string): TOAuthConfigs => {
         config?.is_gitlab_enabled ||
         config?.is_gitea_enabled)) ||
     false;
+  // NOTE: OIDC sign-in is intentionally NOT offered on the public Space app.
+  // The fork's OIDC backend only wires the app-level `/auth/oidc/` route (no
+  // `/auth/spaces/oidc/` counterpart), so a Space OIDC login would redirect to
+  // APP_BASE_URL rather than the Space origin. Space OIDC is a deferred follow-up
+  // (needs space-level backend endpoints mirroring views/space/google.py).
   const oAuthOptions: TOAuthOption[] = [
     {
       id: "google",
